@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>SeqDataAln</title>
+    <title>IGV examples</title>
     <script async src="https://www.googletagmanager.com/gtag/js?id=G-3H3NZE80VW"></script>
     <script>
       window.dataLayer = window.dataLayer || [];
@@ -43,9 +43,9 @@
         }
 
         .page {
-            width: min(1200px, calc(100% - 32px));
+            width: min(1600px, calc(100% - 24px));
             margin: 0 auto;
-            padding: 32px 0 40px;
+            padding: 24px 0 40px;
         }
 
         .hero,
@@ -133,40 +133,35 @@
         .view-tools {
             display: flex;
             flex-wrap: wrap;
-            gap: 10px;
+            gap: 8px;
             align-items: center;
             margin-bottom: 18px;
         }
 
-        .jump-label {
-            font-size: 0.95rem;
-            font-weight: 600;
-            color: var(--muted);
-        }
-
-        .jump-select {
-            min-width: 320px;
-            border: 1px solid rgba(31, 61, 44, 0.12);
+        .view-tab {
+            border: 1px solid rgba(31, 61, 44, 0.14);
             border-radius: 999px;
-            padding: 10px 14px;
+            padding: 10px 15px;
             font: inherit;
+            font-weight: 600;
             color: var(--text);
             background: white;
+            cursor: pointer;
+            transition: background 160ms ease, border-color 160ms ease, color 160ms ease;
         }
 
-        .jump-button {
-            border: 0;
-            border-radius: 999px;
-            padding: 10px 16px;
-            font: inherit;
-            font-weight: 600;
+        .view-tab:hover {
+            border-color: rgba(47, 107, 79, 0.34);
+            background: rgba(47, 107, 79, 0.06);
+        }
+
+        .view-tab.active {
+            border-color: var(--accent);
             color: white;
             background: var(--accent);
-            cursor: pointer;
         }
 
-        .jump-button:disabled,
-        .jump-select:disabled {
+        .view-tab:disabled {
             opacity: 0.5;
             cursor: not-allowed;
         }
@@ -208,7 +203,7 @@
 
         @media (max-width: 820px) {
             .page {
-                width: min(100% - 20px, 1200px);
+                width: min(100% - 16px, 1600px);
                 padding-top: 20px;
             }
 
@@ -222,9 +217,12 @@
                 padding: 22px 16px;
             }
 
-            .jump-select {
-                min-width: 0;
-                width: 100%;
+            .view-tools {
+                align-items: stretch;
+            }
+
+            .view-tab {
+                flex: 1 1 240px;
             }
 
             .igv-container {
@@ -235,22 +233,15 @@
 </head>
 <body>
     <main class="page">
-        <section class="hero">
-            <div class="eyebrow">Interactive Genomics Views</div>
-            <h1>SeqDataAlns</h1>
-            <p class="lede">
-                Compare sequencing technologies and inspect allele-specific methylation in this IGV view.
-            </p>
-        </section>
-
         <section class="viewer-shell">
             <div class="view-header">
                 <div>
-                    <h2 class="view-title">Technology Comparison</h2>
-                    <p class="view-description">
-                        Compare Illumina, Element, PacBio HiFi, and ONT alignments for HG001 (NA12878) from the
-                        Platinum Pedigree datasets. PacBio HiFi appears twice to show both read-level alignment
-                        and methylation coloring.
+                    <div class="eyebrow">Interactive Genome Viewer</div>
+                    <p> </p>
+                    <h2 id="view-title" class="view-title">Technology Comparison</h2>
+                    <p id="view-description" class="view-description">
+                        Compare Illumina, Element, PacBio HiFi (+methylation), and ONT alignments for HG001 (NA12878) from the
+                        Platinum Pedigree datasets.
                     </p>
                 </div>
                 <div class="view-meta">
@@ -259,13 +250,13 @@
                     <div><strong>Data:</strong> <a href="https://github.com/Platinum-Pedigree-Consortium/Platinum-Pedigree-Datasets" target="_blank" rel="noreferrer">GitHub dataset</a> | <a href="https://www.biorxiv.org/content/10.1101/2024.10.02.616333v1" target="_blank" rel="noreferrer">Preprint</a></div>
                 </div>
             </div>
-            <div class="view-tools">
-                <label class="jump-label" for="jump-select">Jump to locus</label>
-                <select id="jump-select" class="jump-select">
-                    <option value="chr15:43597561-43620800">STRC default view (chr15:43,597,561-43,620,800)</option>
-                    <option value="chr11:2697000-2705000">Allele-specific methylation (chr11:2,697,000-2,705,000)</option>
-                </select>
-                <button id="jump-button" type="button" class="jump-button" disabled>Go</button>
+            <div class="view-tools" role="tablist" aria-label="IGV views">
+                <button id="technology-tab" class="view-tab active" type="button" role="tab" aria-selected="true" data-view="technology">
+                    Technology Comparison
+                </button>
+                <button id="methylation-tab" class="view-tab" type="button" role="tab" aria-selected="false" data-view="methylation">
+                    PacBio Allele Specific Methylation
+                </button>
             </div>
             <div id="view-root"></div>
         </section>
@@ -273,6 +264,34 @@
 
     <script>
         document.addEventListener("DOMContentLoaded", function () {
+            const geneTrack = {
+                name: "RefSeq Select",
+                url: "https://hgdownload.soe.ucsc.edu/goldenPath/hg38/database/ncbiRefSeqSelect.txt.gz",
+                type: "annotation",
+                format: "refgene",
+                displayMode: "COLLAPSED",
+                color: "rgb(47, 87, 128)",
+                height: 80
+            };
+
+            const pacbioMethylationTrack = {
+                name: "PacBio HiFi (phased - methylation view)",
+                url: "https://platinum-pedigree-data.s3.amazonaws.com/data/hifi/mapped/GRCh38/NA12878.GRCh38.haplotagged.bam",
+                indexURL: "https://platinum-pedigree-data.s3.amazonaws.com/data/hifi/mapped/GRCh38/NA12878.GRCh38.haplotagged.bam.bai",
+                type: "alignment",
+                format: "bam",
+                displayMode: "SQUISHED",
+                groupBy: "phase",
+                colorBy: "basemod2",
+                showMismatches: false,
+                hideSmallIndels: true,
+                smallIndelThreshold: 2,
+                filter: { mq: 1 },
+                samplingDepth: 50,
+                samplingWindowSize: 200,
+                height: 500
+            };
+
             const comparisonTracks = [
                 {
                     name: "Illumina 2x150",
@@ -315,23 +334,7 @@
                     samplingWindowSize: 200,
                     height: 500
                 },
-                {
-                    name: "PacBio HiFi (phased - methylation view)",
-                    url: "https://platinum-pedigree-data.s3.amazonaws.com/data/hifi/mapped/GRCh38/NA12878.GRCh38.haplotagged.bam",
-                    indexURL: "https://platinum-pedigree-data.s3.amazonaws.com/data/hifi/mapped/GRCh38/NA12878.GRCh38.haplotagged.bam.bai",
-                    type: "alignment",
-                    format: "bam",
-                    displayMode: "SQUISHED",
-                    groupBy: "phase",
-                    colorBy: "basemod2",
-                    showMismatches: false,
-                    hideSmallIndels: true,
-                    smallIndelThreshold: 2,
-                    filter: { mq: 1 },
-                    samplingDepth: 50,
-                    samplingWindowSize: 200,
-                    height: 500
-                },
+                pacbioMethylationTrack,
                 {
                     name: "ONT",
                     url: "https://platinum-pedigree-data.s3.amazonaws.com/data/ont/mapped/GRCh38/NA12878.minimap2.bam",
@@ -349,10 +352,72 @@
                 }
             ];
 
+            const hg38Reference = {
+                id: "hg38",
+                name: "Human (GRCh38/hg38)",
+                fastaURL: "https://igv.org/genomes/data/hg38/hg38.fa",
+                indexURL: "https://igv.org/genomes/data/hg38/hg38.fa.fai",
+                cytobandURL: "https://hgdownload.soe.ucsc.edu/goldenPath/hg38/database/cytoBandIdeo.txt.gz",
+                aliasURL: "https://igv.org/data/hg38/hg38_alias.tab"
+            };
+
+            const viewConfigs = {
+                technology: {
+                    title: "Technology Comparison",
+                    description: "Compare Illumina, Element, PacBio HiFi (+methylation), and ONT alignments for HG001 (NA12878) from the Platinum Pedigree datasets.",
+                    locus: "chr15:43597561-43620800",
+                    tracks: [geneTrack, ...comparisonTracks]
+                },
+                methylation: {
+                    title: "PacBio Allele Specific Methylation",
+                    description: "Inspect allele-specific methylation for HG001 (NA12878) using only the PacBio HiFi methylation-colored alignment track.",
+                    locus: "chr11:2697000-2705000",
+                    tracks: [
+                        geneTrack,
+                        {
+                            ...pacbioMethylationTrack,
+                            name: "PacBio HiFi methylation",
+                            displayMode: "EXPANDED",
+                            height: 850
+                        }
+                    ]
+                }
+            };
+
             const viewRoot = document.getElementById("view-root");
-            const jumpSelect = document.getElementById("jump-select");
-            const jumpButton = document.getElementById("jump-button");
+            const viewTitle = document.getElementById("view-title");
+            const viewDescription = document.getElementById("view-description");
+            const tabButtons = Array.from(document.querySelectorAll(".view-tab"));
             let browser = null;
+            let activeView = "technology";
+            let loadToken = 0;
+
+            function cloneTrack(track) {
+                const clonedTrack = { ...track };
+                if (track.filter) {
+                    clonedTrack.filter = { ...track.filter };
+                }
+                return clonedTrack;
+            }
+
+            function setTabsEnabled(enabled) {
+                tabButtons.forEach(function (button) {
+                    button.disabled = !enabled;
+                });
+            }
+
+            function setActiveTab(viewKey) {
+                tabButtons.forEach(function (button) {
+                    const isActive = button.dataset.view === viewKey;
+                    button.classList.toggle("active", isActive);
+                    button.setAttribute("aria-selected", isActive ? "true" : "false");
+                });
+            }
+
+            function updateViewHeader(viewConfig) {
+                viewTitle.textContent = viewConfig.title;
+                viewDescription.textContent = viewConfig.description;
+            }
 
             function showLoadError(context, error) {
                 const detail = error && error.message ? error.message : String(error);
@@ -376,43 +441,73 @@
                 viewRoot.appendChild(warning);
             }
 
-            async function initBrowser() {
+            async function loadView(viewKey) {
+                const viewConfig = viewConfigs[viewKey];
+                const currentLoad = ++loadToken;
+
+                activeView = viewKey;
+                updateViewHeader(viewConfig);
+                setActiveTab(viewKey);
+                setTabsEnabled(false);
+
+                browser = null;
+
                 const container = document.createElement("div");
                 container.className = "igv-container";
                 viewRoot.innerHTML = "";
                 viewRoot.appendChild(container);
 
-                browser = await igv.createBrowser(container, {
-                    genome: "hg38",
-                    locus: "chr15:43597561-43620800"
-                });
+                try {
+                    const currentBrowser = await igv.createBrowser(container, {
+                        reference: hg38Reference,
+                        loadDefaultGenomes: false,
+                        locus: viewConfig.locus
+                    });
 
-                const trackFailures = [];
-                for (const track of comparisonTracks) {
-                    try {
-                        await browser.loadTrack(track);
-                    } catch (error) {
-                        console.error("Track failed to load", track.name, error);
-                        trackFailures.push({
-                            name: track.name || "Unnamed track",
-                            detail: error && error.message ? error.message : String(error)
-                        });
+                    if (currentLoad !== loadToken) {
+                        return;
+                    }
+
+                    browser = currentBrowser;
+                    setTabsEnabled(true);
+
+                    const trackFailures = (await Promise.all(viewConfig.tracks.map(async function (track) {
+                        try {
+                            await currentBrowser.loadTrack(cloneTrack(track));
+                            return null;
+                        } catch (error) {
+                            console.error("Track failed to load", track.name, error);
+                            return {
+                                name: track.name || "Unnamed track",
+                                detail: error && error.message ? error.message : String(error)
+                            };
+                        }
+                    }))).filter(Boolean);
+
+                    if (currentLoad === loadToken) {
+                        renderTrackWarnings(trackFailures);
+                    }
+                } catch (error) {
+                    if (currentLoad === loadToken) {
+                        showLoadError("There was a problem initializing the viewer", error);
+                    }
+                } finally {
+                    if (currentLoad === loadToken) {
+                        setTabsEnabled(true);
                     }
                 }
-
-                renderTrackWarnings(trackFailures);
-                jumpButton.disabled = false;
             }
 
-            jumpButton.addEventListener("click", function () {
-                if (browser) {
-                    browser.search(jumpSelect.value);
-                }
+            tabButtons.forEach(function (button) {
+                button.addEventListener("click", function () {
+                    const viewKey = button.dataset.view;
+                    if (viewKey && viewKey !== activeView) {
+                        loadView(viewKey);
+                    }
+                });
             });
 
-            initBrowser().catch(function (error) {
-                showLoadError("There was a problem initializing the viewer", error);
-            });
+            loadView(activeView);
         });
     </script>
 </body>
