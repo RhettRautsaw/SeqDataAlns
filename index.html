@@ -245,9 +245,9 @@
                     </p>
                 </div>
                 <div class="view-meta">
-                    <div><strong>Sample:</strong> HG001 / NA12878</div>
-                    <div><strong>Genome:</strong> hg38</div>
-                    <div><strong>Data:</strong> <a href="https://github.com/Platinum-Pedigree-Consortium/Platinum-Pedigree-Datasets" target="_blank" rel="noreferrer">GitHub dataset</a> | <a href="https://www.biorxiv.org/content/10.1101/2024.10.02.616333v1" target="_blank" rel="noreferrer">Preprint</a></div>
+                    <div><strong>Sample:</strong> <span id="view-sample">HG001 / NA12878</span></div>
+                    <div><strong>Genome:</strong> <span id="view-genome">hg38</span></div>
+                    <div><strong>Data:</strong> <span id="view-data"><a href="https://github.com/Platinum-Pedigree-Consortium/Platinum-Pedigree-Datasets" target="_blank" rel="noreferrer">GitHub dataset</a> | <a href="https://www.biorxiv.org/content/10.1101/2024.10.02.616333v1" target="_blank" rel="noreferrer">Preprint</a></span></div>
                 </div>
             </div>
             <div class="view-tools" role="tablist" aria-label="IGV views">
@@ -256,6 +256,12 @@
                 </button>
                 <button id="methylation-tab" class="view-tab" type="button" role="tab" aria-selected="false" data-view="methylation">
                     PacBio Allele Specific Methylation
+                </button>
+                <button id="fiberseq-tab" class="view-tab" type="button" role="tab" aria-selected="false" data-view="fiberseq">
+                    Fiber-seq 6mA
+                </button>
+                <button id="giab-trio-tab" class="view-tab" type="button" role="tab" aria-selected="false" data-view="giabTrio">
+                    GIAB Trio
                 </button>
             </div>
             <div id="view-root"></div>
@@ -282,8 +288,8 @@
                 format: "bam",
                 displayMode: "SQUISHED",
                 groupBy: "phase",
-                colorBy: "basemod2",
-                showMismatches: false,
+                colorBy: "basemod2:m",
+                showMismatches: true,
                 hideSmallIndels: true,
                 smallIndelThreshold: 2,
                 filter: { mq: 1 },
@@ -291,6 +297,77 @@
                 samplingWindowSize: 200,
                 height: 500
             };
+
+            const fiberseqTrack = {
+                name: "HG002 Fiber-seq HiFi (6mA)",
+                url: "https://downloads.pacbcloud.com/public/revio/2024Q4/WGS/HG002_fiberseq/Fiber-seq_hWGS_HG002/analysis/GRCh38.m84039_241007_222736_s2.hifi_reads.bam",
+                indexURL: "https://downloads.pacbcloud.com/public/revio/2024Q4/WGS/HG002_fiberseq/Fiber-seq_hWGS_HG002/analysis/GRCh38.m84039_241007_222736_s2.hifi_reads.bam.bai",
+                type: "alignment",
+                format: "bam",
+                displayMode: "EXPANDED",
+                groupBy: "phase",
+                colorBy: "basemod:a",
+                showMismatches: true,
+                hideSmallIndels: true,
+                smallIndelThreshold: 2,
+                filter: { mq: 1 },
+                samplingDepth: 50,
+                samplingWindowSize: 200,
+                height: 500
+            };
+
+            const fiberseq5mCTrack = {
+                ...fiberseqTrack,
+                name: "HG002 Fiber-seq HiFi (5mC)",
+                colorBy: "basemod2:m",
+                displayMode: "SQUISHED"
+            };
+
+            const giabTrioSharedAlignment = {
+                type: "alignment",
+                format: "bam",
+                displayMode: "SQUISHED",
+                groupBy: "phase",
+                filter: { mq: 1 },
+                samplingDepth: 50,
+                samplingWindowSize: 200,
+                hideSmallIndels: true,
+                smallIndelThreshold: 2,
+                showMismatches: true
+            };
+
+            const giabTrioTracks = [
+                {
+                    name: "GIAB trio phased variants",
+                    url: "https://downloads.pacbcloud.com/public/revio/2022Q4/WGS-variant-pipeline-analysis/cohort/HG002_trio_revio.joint.GRCh38.deepvariant.glnexus.phased.vcf.gz",
+                    indexURL: "https://downloads.pacbcloud.com/public/revio/2022Q4/WGS-variant-pipeline-analysis/cohort/HG002_trio_revio.joint.GRCh38.deepvariant.glnexus.phased.vcf.gz.tbi",
+                    type: "variant",
+                    format: "vcf",
+                    displayMode: "EXPANDED",
+                    height: 120
+                },
+                {
+                    ...giabTrioSharedAlignment,
+                    name: "HG002 HiFi (phased)",
+                    url: "https://downloads.pacbcloud.com/public/revio/2022Q4/WGS-variant-pipeline-analysis/alignments/HG002.GRCh38.haplotagged.bam",
+                    indexURL: "https://downloads.pacbcloud.com/public/revio/2022Q4/WGS-variant-pipeline-analysis/alignments/HG002.GRCh38.haplotagged.bam.bai",
+                    height: 260
+                },
+                {
+                    ...giabTrioSharedAlignment,
+                    name: "HG003 HiFi (phased)",
+                    url: "https://downloads.pacbcloud.com/public/revio/2022Q4/WGS-variant-pipeline-analysis/alignments/HG003.GRCh38.haplotagged.bam",
+                    indexURL: "https://downloads.pacbcloud.com/public/revio/2022Q4/WGS-variant-pipeline-analysis/alignments/HG003.GRCh38.haplotagged.bam.bai",
+                    height: 240
+                },
+                {
+                    ...giabTrioSharedAlignment,
+                    name: "HG004 HiFi (phased)",
+                    url: "https://downloads.pacbcloud.com/public/revio/2022Q4/WGS-variant-pipeline-analysis/alignments/HG004.GRCh38.haplotagged.bam",
+                    indexURL: "https://downloads.pacbcloud.com/public/revio/2022Q4/WGS-variant-pipeline-analysis/alignments/HG004.GRCh38.haplotagged.bam.bai",
+                    height: 260
+                }
+            ];
 
             const comparisonTracks = [
                 {
@@ -365,28 +442,55 @@
                 technology: {
                     title: "Technology Comparison",
                     description: "Compare Illumina, Element, PacBio HiFi (+methylation), and ONT alignments for HG001 (NA12878) from the Platinum Pedigree datasets.",
+                    sample: "HG001 / NA12878",
+                    genome: "hg38",
+                    dataHTML: "<a href=\"https://github.com/Platinum-Pedigree-Consortium/Platinum-Pedigree-Datasets\" target=\"_blank\" rel=\"noreferrer\">GitHub dataset</a> | <a href=\"https://www.biorxiv.org/content/10.1101/2024.10.02.616333v1\" target=\"_blank\" rel=\"noreferrer\">Preprint</a>",
                     locus: "chr15:43597561-43620800",
                     tracks: [geneTrack, ...comparisonTracks]
                 },
                 methylation: {
                     title: "PacBio Allele Specific Methylation",
-                    description: "Inspect allele-specific methylation for HG001 (NA12878) using only the PacBio HiFi methylation-colored alignment track.",
+                    description: "Inspect allele-specific methylation for HG001 (NA12878) using standard PacBio HiFi sequencing (no bisulfite treatment required).",
+                    sample: "HG001 / NA12878",
+                    genome: "hg38",
+                    dataHTML: "<a href=\"https://github.com/Platinum-Pedigree-Consortium/Platinum-Pedigree-Datasets\" target=\"_blank\" rel=\"noreferrer\">GitHub dataset</a> | <a href=\"https://www.biorxiv.org/content/10.1101/2024.10.02.616333v1\" target=\"_blank\" rel=\"noreferrer\">Preprint</a>",
                     locus: "chr11:2697000-2705000",
                     tracks: [
                         geneTrack,
                         {
                             ...pacbioMethylationTrack,
                             name: "PacBio HiFi methylation",
-                            displayMode: "EXPANDED",
+                            displayMode: "SQUISHED",
                             height: 850
                         }
                     ]
+                },
+                fiberseq: {
+                    title: "Fiber-seq 6mA",
+                    description: "Inspect HG002 Fiber-seq HiFi reads colored by 6mA and 5mC base modification views.",
+                    sample: "HG002",
+                    genome: "hg38 / GRCh38",
+                    dataHTML: "<a href=\"https://downloads.pacbcloud.com/public/revio/2024Q4/WGS/HG002_fiberseq/Fiber-seq_hWGS_HG002/analysis/\" target=\"_blank\" rel=\"noreferrer\">PacBio Revio 2024Q4 Fiber-seq</a>",
+                    locus: "chr16:3441817-3445523",
+                    tracks: [geneTrack, fiberseqTrack, fiberseq5mCTrack]
+                },
+                giabTrio: {
+                    title: "GIAB Trio",
+                    description: "Inspect GIAB trio phased variants and PacBio HiFi alignments for HG002, HG003, and HG004.",
+                    sample: "HG002 / HG003 / HG004",
+                    genome: "hg38 / GRCh38",
+                    dataHTML: "<a href=\"https://downloads.pacbcloud.com/public/revio/2022Q4/WGS-variant-pipeline-analysis/\" target=\"_blank\" rel=\"noreferrer\">PacBio Revio 2022Q4 WGS variant pipeline</a>",
+                    locus: "chr15:43597561-43620800",
+                    tracks: [geneTrack, ...giabTrioTracks]
                 }
             };
 
             const viewRoot = document.getElementById("view-root");
             const viewTitle = document.getElementById("view-title");
             const viewDescription = document.getElementById("view-description");
+            const viewSample = document.getElementById("view-sample");
+            const viewGenome = document.getElementById("view-genome");
+            const viewData = document.getElementById("view-data");
             const tabButtons = Array.from(document.querySelectorAll(".view-tab"));
             let browser = null;
             let activeView = "technology";
@@ -417,6 +521,9 @@
             function updateViewHeader(viewConfig) {
                 viewTitle.textContent = viewConfig.title;
                 viewDescription.textContent = viewConfig.description;
+                viewSample.textContent = viewConfig.sample;
+                viewGenome.textContent = viewConfig.genome;
+                viewData.innerHTML = viewConfig.dataHTML;
             }
 
             function showLoadError(context, error) {
